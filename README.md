@@ -1,4 +1,4 @@
-# Neovim
+# SM64DSe
 
 **phonon_prediction** is pure Rust implementation to easily handle 3GPP GTP (*GPRS Tunneling Protocol*) protocol:
 - GTPv1-C (3GPP TS 29.060 V15.5.0 (2019-06))
