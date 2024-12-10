@@ -56,6 +56,11 @@ impl Messages for EchoResponse {
             Ok(i) => message.header=i,
             Err(j) => return Err(j),
         }
+
+        if message.header.msgtype != ECHO_RESPONSE {
+            return Err(GTPV1Error::MessageIncorrectMessageType);
+        }
+
         if message.header.length as usize <= buffer.len() {
             let mut cursor = message.header.get_header_size();
             match Recovery::unmarshal(&buffer[cursor..]) {

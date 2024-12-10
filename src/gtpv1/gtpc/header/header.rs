@@ -3,7 +3,7 @@ use crate::gtpv1::gtpc::header::extensionheaders::*;
 
 // According to 3GPP TS 29.281 V16.0.0 (2019-12)
 
-// Enum to hold all possible Extension headers
+// Enum to hold all possible Extension headers for GTPv1-C
     
 #[derive(Clone, Debug, PartialEq)]
 pub enum ExtensionHeader {

@@ -49,6 +49,11 @@ impl Messages for EchoRequest {
             Ok(i) => message.header=i,
             Err(j) => return Err(j),
         }
+
+        if message.header.msgtype != ECHO_REQUEST {
+            return Err(GTPV1Error::MessageIncorrectMessageType);
+        }
+
         if (message.header.length as usize)<buffer.len() {
             match PrivateExtension::unmarshal(&buffer[message.header.get_header_size()..]) {
                 Ok(i) => message.private_ext=Some(i),
