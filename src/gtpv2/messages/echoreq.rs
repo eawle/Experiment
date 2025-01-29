@@ -1,8 +1,5 @@
 use crate::gtpv2::{header::*, messages::{commons::*,ies::*}, errors::*, utils::*};
 
-//use crate::gtpv2::utils::*;
-
-
 // According to 3GPP TS 29.274 V15.9.0 (2019-09)
 
 pub const ECHO_REQUEST:u8 = 1;
@@ -43,7 +40,7 @@ impl Messages for EchoRequest {
             Some(i) => i.marshal(buffer),
             None => (),
         }
-        set_length(buffer);
+        set_msg_length(buffer);
     }
 
     fn unmarshal (buffer: &[u8]) -> Result<Self, GTPV2Error> {
@@ -58,44 +55,11 @@ impl Messages for EchoRequest {
         }
 
         if (message.header.length as usize)+4<=buffer.len() {
-            let mut ies:Vec<InformationElement>=vec!();
-            let mut cursor = MIN_HEADER_LENGTH;
-            loop {
-                if cursor>=(message.header.length as usize)+4 {
-                    break;
-                }
-                match buffer[cursor] {
-                    RECOVERY => {
-                        match Recovery::unmarshal(&buffer[cursor..]) {
-                            Ok(i) => {
-                                cursor+=i.len();
-                                ies.push(InformationElement::Recovery(i));
-                            },
-                            Err(_) => return Err(GTPV2Error::MessageInvalidLength(RECOVERY)),
-                        }
-                    },
-                    NODEFEATURES => {
-                        match NodeFeatures::unmarshal(&buffer[cursor..]) {
-                            Ok(i) => {
-                                cursor+=i.len();
-                                ies.push(InformationElement::NodeFeatures(i));
-                            }
-                            Err(_) => return Err(GTPV2Error::MessageInvalidLength(NODEFEATURES)),
-                        }
-                    },
-                    PRIVATE_EXT => {
-                        match PrivateExtension::unmarshal(&buffer[cursor..]) {
-                            Ok(i) => {
-                                cursor+=i.len();
-                                ies.push(InformationElement::PrivateExtension(i));
-                            },
-                            Err(_) => return Err(GTPV2Error::MessageInvalidLength(PRIVATE_EXT)),
-                        }
-                    },
-                    _ => cursor+=((u16::from_be_bytes([buffer[cursor+1],buffer[cursor+2]]))+4) as usize,
-                }
+            let ies:Vec<InformationElement>;
+            match InformationElement::decoder(&buffer[8..]) {
+                Ok(i) => ies = i,
+                Err(j) => return Err(j),
             }
-
             let mut flag = false;
             for i in ies.iter() {
                 match i {
@@ -131,20 +95,25 @@ impl Messages for EchoRequest {
 
 #[test]
 fn test_echo_req_unmarshal () {
-    let encoded:[u8;19] = [0x40, 0x01, 0x00, 0x0f, 0x2d, 0xcc, 0x38, 0x00, 0x03, 0x00, 0x01, 0x00, 0x0c, 0xff, 0x00, 0x03, 0x00, 0x0a, 0xff];
+    let encoded:[u8;20] = [0x40, 0x01, 0x00, 0x0f, 0x2d, 0xcc, 0x38, 0x00, 0x03, 0x00, 0x01, 0x00, 0x0c, 0xff, 0x00, 0x03, 0x00, 0x00, 0x0a, 0xff];
     let decoded:EchoRequest = EchoRequest { 
         header: Gtpv2Header {
             msgtype:ECHO_REQUEST,
             piggyback:false,
             message_prio:None, 
-            length:14, 
+            length:15, 
             teid:None, 
             sqn:0x2dcc38 },
         recovery: Recovery { t: RECOVERY, length: 1, ins: 0, recovery: 12 },
         sending_node_features: None,
-        private_ext: None } ;
-    println!("{:?}",EchoRequest::unmarshal(&encoded));
-    //    assert_eq!(EchoRequest::unmarshal(&encoded).unwrap(),decoded);
+        private_ext: Some(PrivateExtension { t: PRIVATE_EXT, length:3, ins: 0, enterprise_id: 0x0a, value: vec!(0xff) }) } ;
+    assert_eq!(EchoRequest::unmarshal(&encoded).unwrap(),decoded);
+}
+
+#[test]
+fn test_echo_req_no_mandatory_ie_unmarshal () {
+    let encoded:[u8;15] = [0x40, 0x01, 0x00, 0x0b, 0x2d, 0xcc, 0x38, 0x00, 0xff, 0x00, 0x03, 0x00, 0x00, 0x0a, 0xff];
+    assert_eq!(EchoRequest::unmarshal(&encoded),Err(GTPV2Error::MessageMandatoryIEMissing(RECOVERY)));
 }
 
 #[test]
@@ -165,27 +134,3 @@ fn test_echo_req_marshal () {
     decoded.marshal(&mut buffer);
     assert_eq!(buffer,encoded);
 }
-/*
-#[test]
-fn test_echo_req_with_private_ext_unmarshal () {
-    let encoded:[u8;20] = [0x32, 0x01, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x49, 0xca, 0x00, 0x00, 0xff, 0x00, 0x05, 0x00, 0x08, 0x01, 0x02, 0x03];
-    let decoded:EchoRequest = EchoRequest { header: Gtpv1Header {msgtype:ECHO_REQUEST, length:12, teid:0, sequence_number:Some(18890), npdu_number: None, extension_headers:None}, private_ext: Some(PrivateExtension { t:PRIVATE_EXTENSION, length:5, extension_id:8, extension_value: vec![1,2,3]})};
-    assert_eq!(EchoRequest::unmarshal(&encoded).unwrap(),decoded);
-}
-
-#[test]
-fn test_echo_req_with_private_ext_marshal () {
-    let encoded:[u8;20] = [0x32, 0x01, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x49, 0xca, 0x00, 0x00, 0xff, 0x00, 0x05, 0x00, 0x08, 0x01, 0x02, 0x03];
-    let decoded:EchoRequest = EchoRequest { header: Gtpv1Header {msgtype:ECHO_REQUEST, length:12, teid:0, sequence_number:Some(18890), npdu_number: None, extension_headers:None}, private_ext: Some(PrivateExtension { t:PRIVATE_EXTENSION, length:5, extension_id:8, extension_value: vec![1,2,3]})};
-    let mut buffer:Vec<u8>=vec!();
-    decoded.marshal(&mut buffer);
-    assert_eq!(buffer,encoded);
-}
-
-#[test]
-fn test_echo_req_with_incorrect_private_ext_unmarshal () {
-    let encoded:[u8;19] = [0x32, 0x01, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x49, 0xca, 0x00, 0x00, 0xff, 0x00, 0x05, 0x00, 0x08, 0x01, 0x02];
-    let decoded:EchoRequest = EchoRequest { header: Gtpv1Header {msgtype:ECHO_REQUEST, length:12, teid:0, sequence_number:Some(18890), npdu_number: None, extension_headers:None}, private_ext: None};
-    assert_eq!(EchoRequest::unmarshal(&encoded).unwrap(),decoded);
-}
-*/
