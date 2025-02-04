@@ -43,6 +43,7 @@ impl IEs for Apn {
         if buffer.len()>=MIN_IE_SIZE {
             let mut data=Apn::default();
             data.length = u16::from_be_bytes([buffer[1], buffer[2]]);
+            data.ins = buffer[3];
             if check_tliv_ie_buffer(data.length, buffer) {
                 let mut donor:Vec<u8>=buffer[4..(4+data.length as usize)].to_vec();
                 let mut k:Vec<Vec<char>>=vec!();
