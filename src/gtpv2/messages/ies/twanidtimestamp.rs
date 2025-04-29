@@ -10,26 +10,26 @@ pub const TWAN_ID_TIMESTAMP_LENGTH:usize = 4;
 // TWAN Identifier Timestamp IE implementation 
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct TwanIdTimestamp {
+pub struct TwanIdTimeStamp {
     pub t:u8,
     pub length:u16,
     pub ins:u8,
     pub timestamp:u32,          //  Epoch Era 0 - 00:00:00 on January 1, 1900
 }
 
-impl Default for TwanIdTimestamp {
-    fn default() -> TwanIdTimestamp {
-        TwanIdTimestamp { t: TWAN_ID_TIMESTAMP, length:TWAN_ID_TIMESTAMP_LENGTH as u16, ins:0, timestamp:0 }        
+impl Default for TwanIdTimeStamp {
+    fn default() -> TwanIdTimeStamp {
+        TwanIdTimeStamp { t: TWAN_ID_TIMESTAMP, length:TWAN_ID_TIMESTAMP_LENGTH as u16, ins:0, timestamp:0 }        
     }
 }
 
-impl From<TwanIdTimestamp> for InformationElement {
-    fn from(i: TwanIdTimestamp) -> Self {
+impl From<TwanIdTimeStamp> for InformationElement {
+    fn from(i: TwanIdTimeStamp) -> Self {
         InformationElement::TwanIdTimeStamp(i)
     }
 }
 
-impl IEs for TwanIdTimestamp {
+impl IEs for TwanIdTimeStamp {
     fn marshal (&self, buffer: &mut Vec<u8>) {
         let mut buffer_ie:Vec<u8> = vec!();  
         buffer_ie.push(self.t);
@@ -42,7 +42,7 @@ impl IEs for TwanIdTimestamp {
 
     fn unmarshal (buffer:&[u8]) -> Result<Self, GTPV2Error> {
         if buffer.len()>=TWAN_ID_TIMESTAMP_LENGTH+MIN_IE_SIZE {
-            let mut data = TwanIdTimestamp::default();
+            let mut data = TwanIdTimeStamp::default();
             data.length = u16::from_be_bytes([buffer[1], buffer[2]]);
             data.ins = buffer[3];
             data.timestamp = u32::from_be_bytes([buffer[4],buffer[5],buffer[6],buffer[7]]);
@@ -60,15 +60,15 @@ impl IEs for TwanIdTimestamp {
 #[test]
 fn twan_id_timestamp_ie_unmarshal_test () {
     let encoded:[u8;8]=[0xb3, 0x00, 0x04, 0x00, 0xee, 0x6b, 0x28, 0x00];
-    let decoded = TwanIdTimestamp { t:TWAN_ID_TIMESTAMP, length: TWAN_ID_TIMESTAMP_LENGTH as u16, ins:0, timestamp: 4000000000 };
-    let i = TwanIdTimestamp::unmarshal(&encoded);
+    let decoded = TwanIdTimeStamp { t:TWAN_ID_TIMESTAMP, length: TWAN_ID_TIMESTAMP_LENGTH as u16, ins:0, timestamp: 4000000000 };
+    let i = TwanIdTimeStamp::unmarshal(&encoded);
     assert_eq!(i.unwrap(), decoded);
 }
 
 #[test]
 fn twan_id_timestamp_ie_marshal_test () {
     let encoded:[u8;8]=[0xb3, 0x00, 0x04, 0x00, 0xee, 0x6b, 0x28, 0x00];
-    let decoded = TwanIdTimestamp { t:TWAN_ID_TIMESTAMP, length: TWAN_ID_TIMESTAMP_LENGTH as u16, ins:0, timestamp: 4000000000 };
+    let decoded = TwanIdTimeStamp { t:TWAN_ID_TIMESTAMP, length: TWAN_ID_TIMESTAMP_LENGTH as u16, ins:0, timestamp: 4000000000 };
     let mut buffer:Vec<u8>=vec!();
     decoded.marshal(&mut buffer);
     assert_eq!(buffer, encoded);
